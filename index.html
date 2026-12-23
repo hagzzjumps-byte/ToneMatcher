@@ -344,6 +344,7 @@
               <option value="fender">Twin Reverb / Deluxe Reverb</option>
               <option value="bluesjr">Blues Junior / Blues Junior IV</option>
               <option value="bluesjr20g">Blues Junior 20G</option>
+              <option value="frontman20g">Frontman 20G</option>
               <option value="fenderbassman">Bassman / Hot Rod Deluxe</option>
             </optgroup>
             <optgroup label="Vox">
@@ -831,7 +832,7 @@
     // Amp adaptation helpers
     function adaptSettings(base, ampType) {
       let s = { ...base };
-      if (ampType === 'fender' || ampType === 'fenderbassman' || ampType === 'bluesjr' || ampType === 'bluesjr20g') {
+      if (ampType === 'fender' || ampType === 'fenderbassman' || ampType === 'bluesjr' || ampType === 'bluesjr20g' || ampType === 'frontman20g') {
         s.gain = Math.min(10, s.gain + 0.5);
         s.bass = Math.min(10, s.bass + 0.5);
         s.mid = Math.max(1, s.mid - 0.5);
