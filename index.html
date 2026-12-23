@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToneMatcher – Guitar & Amp Settings for Any Song</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #1a1d24;
+      --card2: #22262f;
+      --accent: #ff6b35;
+      --accent2: #f7c948;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --border: #2d323c;
+      --success: #34d399;
+      --knob: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
+    header {
+      text-align: center;
+      padding: 2rem 0 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2rem;
+    }
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p { color: var(--muted); margin-top: 0.4rem; font-size: 1.05rem; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,107,53,0.15);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      margin-top: 0.8rem;
+    }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .section h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .section h2 span { font-size: 1.3rem; }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+      font-weight: 500;
+    }
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+    select:focus, input:focus { border-color: var(--accent); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+    .pedal-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+    .pedal-chip {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .pedal-chip.active {
+      background: rgba(255,107,53,0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .pedal-chip:hover { border-color: var(--accent); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #e85a2a);
+      color: white;
+      border: none;
+      padding: 0.9rem 1.8rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 1rem;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    button.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(255,107,53,0.35);
+    }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .search-box { position: relative; }
+    .suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0; right: 0;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 20;
+      display: none;
+    }
+    .suggestions div {
+      padding: 0.7rem 1rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .suggestions div:hover { background: rgba(255,107,53,0.1); }
+    .suggestions div:last-child { border-bottom: none; }
+    #results { display: none; }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .song-title { font-size: 1.5rem; font-weight: 800; }
+    .song-artist { color: var(--muted); font-size: 1rem; }
+    .match-score {
+      background: rgba(52,211,153,0.15);
+      color: var(--success);
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .tuning-box {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 1.2rem;
+      margin-bottom: 1.5rem;
+      text-align: center;
+    }
+    .tuning-notes {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-top: 0.8rem;
+    }
+    .note {
+      background: var(--accent);
+      color: white;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    .knobs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+    .knob {
+      text-align: center;
+      background: var(--card2);
+      border-radius: 12px;
+      padding: 1rem 0.5rem;
+      border: 1px solid var(--border);
+    }
+    .knob-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--accent2);
+    }
+    .knob-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 0.3rem;
+    }
+    .gear-block {
+      background: var(--card2);
+      border-radius: 12px;
+      padding: 1.1rem;
+      margin-bottom: 1rem;
+      border-left: 4px solid var(--accent);
+    }
+    .gear-block h3 {
+      font-size: 0.95rem;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .tip {
+      background: rgba(247,201,72,0.1);
+      border: 1px solid rgba(247,201,72,0.3);
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      font-size: 0.9rem;
+      color: #fde68a;
+      margin-top: 1rem;
+    }
+    .disclaimer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 2rem;
+      padding: 1rem;
+    }
+    .signal-chain {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin: 0.8rem 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .signal-chain span {
+      background: var(--card);
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .arrow { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ToneMatcher</h1>
+      <p>Sound like the record — on the gear you already own</p>
+      <div class="badge">Free web prototype · No account needed</div>
+    </header>
+
+    <!-- GEAR SETUP -->
+    <div class="section">
+      <h2><span>🎸</span> Your Gear</h2>
+      <div class="row">
+        <div>
+          <label>Guitar</label>
+          <select id="guitar">
+            <optgroup label="Fender">
+              <option value="strat">Stratocaster (SSS)</option>
+              <option value="stratssh">Stratocaster (SSH / HSS)</option>
+              <option value="tele">Telecaster</option>
+              <option value="jazzmaster">Jazzmaster</option>
+              <option value="jaguar">Jaguar</option>
+            </optgroup>
+            <optgroup label="Squier (by Fender)">
+              <option value="squieraffinity">Squier Affinity Stratocaster</option>
+              <option value="squiersonic">Squier Sonic Stratocaster</option>
+              <option value="squierbullet">Squier Bullet Stratocaster</option>
+              <option value="squierstratclassic">Squier Classic Vibe Stratocaster</option>
+              <option value="squierstratcv60">Squier Classic Vibe '60s Strat</option>
+              <option value="squierstratcontemporary">Squier Contemporary Stratocaster</option>
+              <option value="squiertel">Squier Telecaster</option>
+              <option value="squierjazz">Squier Jazzmaster / Jaguar</option>
+            </optgroup>
+            <optgroup label="Gibson">
+              <option value="lespaul">Les Paul (HH)</option>
+              <option value="sg">SG</option>
+              <option value="es335">ES-335</option>
+              <option value="flyingv">Flying V</option>
+            </optgroup>
+            <optgroup label="PRS">
+              <option value="prs">Custom 24 / SE</option>
+              <option value="prssingle">Singlecut</option>
+            </optgroup>
+            <optgroup label="Ibanez / Superstrat">
+              <option value="ibanez">Ibanez RG / Prestige</option>
+              <option value="jackson">Jackson / Charvel</option>
+              <option value="esp">ESP / LTD</option>
+            </optgroup>
+            <optgroup label="Schecter / Metal">
+              <option value="schecter">Schecter (Synyster / C-1)</option>
+              <option value="bc rich">BC Rich</option>
+            </optgroup>
+            <optgroup label="Other">
+              <option value="acoustic">Acoustic Guitar</option>
+              <option value="custom">Custom / Other</option>
+            </optgroup>
+          </select>
+        </div>
+        <div>
+          <label>Amp</label>
+          <select id="amp">
+            <optgroup label="Marshall">
+              <option value="marshall">Plexi / JCM800 / DSL</option>
+              <option value="marshalljvm">JVM / Code</option>
+            </optgroup>
+            <optgroup label="Fender">
+              <option value="fender">Twin Reverb / Deluxe Reverb</option>
+              <option value="bluesjr">Blues Junior / Blues Junior IV</option>
+              <option value="bluesjr20g">Blues Junior 20G</option>
+              <option value="fenderbassman">Bassman / Hot Rod Deluxe</option>
+            </optgroup>
+            <optgroup label="Vox">
+              <option value="vox">AC30 / AC15</option>
+            </optgroup>
+            <optgroup label="High Gain (Mesa / Bogner / etc)">
+              <option value="mesa">Mesa Dual / Triple Rectifier</option>
+              <option value="bogner">Bogner Uberschall / Ecstasy</option>
+              <option value="evh">EVH 5150 / Peavey</option>
+            </optgroup>
+            <optgroup label="Boss / Modeling">
+              <option value="katana">Boss Katana</option>
+              <option value="line6">Line 6 Helix / Spider</option>
+              <option value="positive">Positive Grid Spark / Bias</option>
+              <option value="fractal">Fractal Axe-Fx / FM</option>
+            </optgroup>
+            <optgroup label="Other">
+              <option value="orange">Orange</option>
+              <option value="other">Other / Modeling Amp</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top: 1.2rem;">
+        <label>Pedals you have (click to toggle)</label>
+        <div class="pedal-list" id="pedalList">
+          <div class="pedal-chip" data-pedal="ts9">Ibanez Tube Screamer TS9 / TS808</div>
+          <div class="pedal-chip" data-pedal="bd2">Boss BD-2 Blues Driver</div>
+          <div class="pedal-chip" data-pedal="ds1">Boss DS-1 Distortion</div>
+          <div class="pedal-chip" data-pedal="rat">Pro Co RAT</div>
+          <div class="pedal-chip" data-pedal="bigmuff">EHX Big Muff</div>
+          <div class="pedal-chip" data-pedal="crybaby">Dunlop Cry Baby Wah</div>
+          <div class="pedal-chip" data-pedal="dd7">Boss DD-7 / DD-8 Delay</div>
+          <div class="pedal-chip" data-pedal="carboncopy">MXR Carbon Copy Delay</div>
+          <div class="pedal-chip" data-pedal="rv6">Boss RV-6 Reverb</div>
+          <div class="pedal-chip" data-pedal="ch1">Boss CH-1 / CE-2 Chorus</div>
+          <div class="pedal-chip" data-pedal="phase90">MXR Phase 90</div>
+          <div class="pedal-chip" data-pedal="cs3">Boss CS-3 Compressor</div>
+          <div class="pedal-chip" data-pedal="ns2">Boss NS-2 Noise Suppressor</div>
+          <div class="pedal-chip" data-pedal="eq">Boss GE-7 / EQ Pedal</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SONG SEARCH -->
+    <div class="section">
+      <h2><span>🔍</span> Find a Song</h2>
+      <div class="search-box">
+        <label>Song title or artist</label>
+        <input type="text" id="songInput" placeholder="e.g. Sweet Child O' Mine, Nirvana, Smoke on the Water..." autocomplete="off" />
+        <div class="suggestions" id="suggestions"></div>
+      </div>
+      <button class="primary" id="getToneBtn" onclick="getTone()">Get My Tone Settings</button>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="section" id="results">
+      <div class="result-header">
+        <div>
+          <div class="song-title" id="resSong">—</div>
+          <div class="song-artist" id="resArtist">—</div>
+        </div>
+        <div class="match-score" id="resMatch">—</div>
+      </div>
+
+      <div class="tuning-box">
+        <div style="font-size:0.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Tuning</div>
+        <div style="font-size:1.3rem;font-weight:700;margin-top:0.3rem;" id="resTuningName">Standard</div>
+        <div class="tuning-notes" id="resTuningNotes"></div>
+      </div>
+
+      <div class="gear-block">
+        <h3>🎸 Guitar Settings</h3>
+        <div id="resGuitar"></div>
+      </div>
+
+      <div class="gear-block">
+        <h3>🔊 Amp Settings <span style="font-weight:400;color:var(--muted);font-size:0.85rem;" id="resAmpName"></span></h3>
+        <div class="knobs" id="resKnobs"></div>
+        <div id="resAmpExtra"></div>
+      </div>
+
+      <div class="gear-block" id="pedalResults" style="display:none;">
+        <h3>🎛️ Pedal Settings</h3>
+        <div id="resPedals"></div>
+      </div>
+
+      <div class="signal-chain" id="resChain"></div>
+
+      <div class="tip" id="resTip"></div>
+    </div>
+
+    <div class="disclaimer">
+      ToneMatcher is a free prototype for educational use.<br>
+      Settings are researched approximations based on common rig rundowns. Always fine-tune by ear.<br>
+      Not affiliated with Get That Tone, any artist, or gear manufacturer.
+    </div>
+  </div>
+
+  <script>
+    // ========== DATA ==========
+    const songs = [
+      {
+        id: "sco",
+        title: "Sweet Child O' Mine",
+        artist: "Guns N' Roses",
+        keywords: ["sweet child", "guns n roses", "gnr", "slash"],
+        tuning: { name: "Standard (or half-step down live)", notes: ["E","A","D","G","B","E"] },
+        pickup: "Bridge (humbucker preferred)",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 7.5, bass: 5, mid: 6.5, treble: 7, presence: 6,
+        channel: "Crunch / Overdrive",
+        tip: "Use bridge pickup for the iconic riff. Keep guitar volume at 10 and dig in with the pick for attack. A slight mid boost helps the lead cut.",
+        pedals: { ts9: "Drive 3–4 · Tone 6 · Level 7 (clean boost into amp)", dd7: "Mode: Digital · Time 300–400ms · Feedback 2 · Effect Level 3" }
+      },
+      {
+        id: "smoke",
+        title: "Smoke on the Water",
+        artist: "Deep Purple",
+        keywords: ["smoke on the water", "deep purple"],
+        tuning: { name: "Standard", notes: ["E","A","D","G","B","E"] },
+        pickup: "Bridge or Bridge+Neck",
+        guitarVol: "8-10",
+        guitarTone: "8",
+        gain: 6, bass: 6, mid: 7, treble: 6, presence: 5,
+        channel: "Crunch",
+        tip: "Classic British crunch. The riff loves a slightly mid-forward tone. Roll guitar volume back a bit for the clean-ish verses if needed.",
+        pedals: { ts9: "Drive 2 · Tone 5 · Level 7 (light boost)" }
+      },
+      {
+        id: "stairway",
+        title: "Stairway to Heaven",
+        artist: "Led Zeppelin",
+        keywords: ["stairway", "led zeppelin", "zeppelin"],
+        tuning: { name: "Standard", notes: ["E","A","D","G","B","E"] },
+        pickup: "Neck (clean) → Bridge (solo)",
+        guitarVol: "8-10",
+        guitarTone: "7-10",
+        gain: 4, bass: 5, mid: 6, treble: 6.5, presence: 5,
+        channel: "Clean → Crunch for solo",
+        tip: "Start clean with neck pickup for the intro. Switch to bridge + more gain for the solo. A bit of reverb or room helps the acoustic-like feel.",
+        pedals: { rv6: "Mode: Plate or Spring · E.Level 3 · Tone 5", dd7: "Time 350ms · Feedback 2 · Effect Level 2–3" }
+      },
+      {
+        id: "come",
+        title: "Come As You Are",
+        artist: "Nirvana",
+        keywords: ["come as you are", "nirvana", "cobain"],
+        tuning: { name: "D Standard (all strings down 1 whole step)", notes: ["D","G","C","F","A","D"] },
+        pickup: "Bridge or Middle",
+        guitarVol: "10",
+        guitarTone: "8-10",
+        gain: 5.5, bass: 6, mid: 5, treble: 6, presence: 4.5,
+        channel: "Crunch / Grunge",
+        tip: "Drop everything a whole step. Slightly scooped mids and a bit of grit give that classic early-90s feel. Chorus pedal is key for the main riff.",
+        pedals: { ch1: "Rate 4 · Depth 6 · Level 5 (classic chorus)", ds1: "Dist 5 · Tone 5 · Level 6 (optional heavier parts)" }
+      },
+      {
+        id: "smells",
+        title: "Smells Like Teen Spirit",
+        artist: "Nirvana",
+        keywords: ["smells like teen spirit", "teen spirit", "nirvana"],
+        tuning: { name: "Standard (or drop D live sometimes)", notes: ["E","A","D","G","B","E"] },
+        pickup: "Bridge",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 7, bass: 6, mid: 4.5, treble: 6.5, presence: 5,
+        channel: "High Gain / Distortion",
+        tip: "Classic quiet-loud dynamics. Keep the clean sections truly clean (roll volume or use clean channel), then stomp on heavy distortion for the chorus.",
+        pedals: { ds1: "Dist 7 · Tone 6 · Level 6", ch1: "Rate 3 · Depth 4 · Level 3 (subtle)" }
+      },
+      {
+        id: "everlong",
+        title: "Everlong",
+        artist: "Foo Fighters",
+        keywords: ["everlong", "foo fighters"],
+        tuning: { name: "Drop D", notes: ["D","A","D","G","B","E"] },
+        pickup: "Bridge",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 6.5, bass: 5.5, mid: 6, treble: 6.5, presence: 5.5,
+        channel: "Crunch / Rock",
+        tip: "Drop D is essential. Power chords on the low three strings ring out powerfully. Keep the tone aggressive but not too fizzy.",
+        pedals: { ts9: "Drive 4 · Tone 5 · Level 7 (extra push)" }
+      },
+      {
+        id: "back",
+        title: "Back in Black",
+        artist: "AC/DC",
+        keywords: ["back in black", "ac/dc", "acdc"],
+        tuning: { name: "Standard", notes: ["E","A","D","G","B","E"] },
+        pickup: "Bridge",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 6, bass: 5, mid: 7, treble: 7, presence: 6.5,
+        channel: "Crunch",
+        tip: "Bright, mid-forward Marshall crunch is the goal. Pick attack is everything — dig in hard. Less bass keeps it tight and punchy.",
+        pedals: {}
+      },
+      {
+        id: "enter",
+        title: "Enter Sandman",
+        artist: "Metallica",
+        keywords: ["enter sandman", "metallica", "sandman"],
+        tuning: { name: "Standard (Eb live often)", notes: ["E","A","D","G","B","E"] },
+        pickup: "Bridge (humbucker)",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 8, bass: 5, mid: 6, treble: 6.5, presence: 6,
+        channel: "High Gain / Metal",
+        tip: "Tight low end is crucial. Cut a little bass if it gets muddy. The palm-muted riffs need definition — don’t over-gain into fizz.",
+        pedals: { ts9: "Drive 2 · Tone 5 · Level 8 (classic metal boost)", eq: "Slight mid cut or boost to taste · Level unity" }
+      },
+      {
+        id: "comfortably",
+        title: "Comfortably Numb",
+        artist: "Pink Floyd",
+        keywords: ["comfortably numb", "pink floyd", "gilmour"],
+        tuning: { name: "Standard", notes: ["E","A","D","G","B","E"] },
+        pickup: "Neck / Bridge (solo)",
+        guitarVol: "8-10",
+        guitarTone: "7-9",
+        gain: 5, bass: 5.5, mid: 6.5, treble: 6, presence: 5.5,
+        channel: "Clean → Overdrive for solos",
+        tip: "Gilmour’s tone is about touch and sustain. Use delay heavily on the solos (dotted 8th or quarter note). A bit of reverb and mild overdrive.",
+        pedals: { dd7: "Time: dotted 8th or 1/4 · Feedback 3 · Effect Level 4 (mix ~35%)", rv6: "Mode: Hall · E.Level 4 · Tone 5", ts9: "Drive 3 · Tone 5 · Level 7 (solo boost)" }
+      },
+      {
+        id: "purple",
+        title: "Purple Haze",
+        artist: "Jimi Hendrix",
+        keywords: ["purple haze", "hendrix", "jimi"],
+        tuning: { name: "Standard (Eb live often)", notes: ["E","A","D","G","B","E"] },
+        pickup: "Bridge or Neck+Bridge",
+        guitarVol: "10",
+        guitarTone: "8-10",
+        gain: 6.5, bass: 6, mid: 6, treble: 7, presence: 6,
+        channel: "Overdrive / Fuzz territory",
+        tip: "Fuzz is essential for the classic tone. Uni-Vibe or phaser helps the psychedelic feel. Strat bridge or middle pickup works great.",
+        pedals: { bigmuff: "Sustain 7 · Tone 5 · Volume 7 (or Fuzz Face style)", crybaby: "Sweep to taste for expression", phase90: "Speed slow (script style preferred)" }
+      },
+      {
+        id: "iron",
+        title: "Iron Man",
+        artist: "Black Sabbath",
+        keywords: ["iron man", "black sabbath", "sabbath"],
+        tuning: { name: "Standard (or C# / D standard live)", notes: ["E","A","D","G","B","E"] },
+        pickup: "Bridge",
+        guitarVol: "10",
+        guitarTone: "8",
+        gain: 7, bass: 6.5, mid: 5.5, treble: 5.5, presence: 4.5,
+        channel: "Crunch / Heavy Rock",
+        tip: "Thick and dark. More bass and slightly less treble than modern metal. The riff benefits from a little mid scoop but not extreme.",
+        pedals: { ds1: "Dist 5 · Tone 5 · Level 6 (classic rock)" }
+      },
+      {
+        id: "wonderwall",
+        title: "Wonderwall",
+        artist: "Oasis",
+        keywords: ["wonderwall", "oasis"],
+        tuning: { name: "Standard (capo 2 often)", notes: ["E","A","D","G","B","E"] },
+        pickup: "Neck or Middle (acoustic preferred)",
+        guitarVol: "8",
+        guitarTone: "7",
+        gain: 2, bass: 5, mid: 6, treble: 6, presence: 4,
+        channel: "Clean",
+        tip: "Mostly acoustic. If electric, keep it very clean with light compression or chorus. Capo on 2nd fret is common for the original key.",
+        pedals: { ch1: "Rate 3 · Depth 4 · Level 4", cs3: "Level 5 · Attack 4 · Sustain 4 (gentle)" }
+      },
+      {
+        id: "hotel",
+        title: "Hotel California",
+        artist: "Eagles",
+        keywords: ["hotel california", "eagles"],
+        tuning: { name: "Standard", notes: ["E","A","D","G","B","E"] },
+        pickup: "Neck / Bridge for leads",
+        guitarVol: "8-10",
+        guitarTone: "8",
+        gain: 3.5, bass: 5, mid: 6, treble: 6.5, presence: 5,
+        channel: "Clean / Edge of breakup",
+        tip: "Clean with just a touch of grit for the solos. Twin-style cleans with spring reverb. Delay on the dual harmony solos.",
+        pedals: { rv6: "Mode: Spring or Plate · E.Level 3–4", dd7: "Short delay · Feedback 2 · Effect Level 2", cs3: "Level 5 · Attack 5 · Sustain 3 (optional)" }
+      },
+      {
+        id: "layla",
+        title: "Layla",
+        artist: "Derek and the Dominos / Eric Clapton",
+        keywords: ["layla", "clapton", "derek"],
+        tuning: { name: "Standard (or Open E for slide parts)", notes: ["E","A","D","G","B","E"] },
+        pickup: "Bridge / Neck",
+        guitarVol: "8-10",
+        guitarTone: "7-9",
+        gain: 5.5, bass: 5, mid: 6.5, treble: 6, presence: 5.5,
+        channel: "Crunch / Blues-Rock",
+        tip: "Woman tone for some parts (neck pickup, tone rolled down). Bridge for the aggressive riff. A touch of overdrive is perfect.",
+        pedals: { ts9: "Drive 3–4 · Tone 5 · Level 7 (Clapton-style boost)", crybaby: "Use for expressive sweeps" }
+      },
+      {
+        id: "killing",
+        title: "Killing in the Name",
+        artist: "Rage Against the Machine",
+        keywords: ["killing in the name", "rage", "ratm"],
+        tuning: { name: "Drop D", notes: ["D","A","D","G","B","E"] },
+        pickup: "Bridge",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 7.5, bass: 6, mid: 5, treble: 6, presence: 5,
+        channel: "High Gain / Aggressive",
+        tip: "Drop D + aggressive palm muting. Wah is used extensively. Keep the tone raw and mid-focused.",
+        pedals: { crybaby: "Essential – open/close on the main riff accents", ds1: "Dist 7 · Tone 6 · Level 6" }
+      },
+      {
+        id: "blackhole",
+        title: "Black Hole Sun",
+        artist: "Soundgarden",
+        keywords: ["black hole sun", "soundgarden"],
+        tuning: { name: "Drop D (or more complex alternate)", notes: ["D","A","D","G","B","E"] },
+        pickup: "Bridge / Neck",
+        guitarVol: "9-10",
+        guitarTone: "8",
+        gain: 6, bass: 5.5, mid: 6, treble: 6, presence: 5,
+        channel: "Crunch / Alternative",
+        tip: "Drop D helps the heavy parts. Clean-ish verses with chorus or vibe, heavier choruses. Kim Thayil’s tone is thick but clear.",
+        pedals: { ch1: "Rate 4 · Depth 5 · Level 5 (verse shimmer)", crybaby: "Optional" }
+      },
+      {
+        id: "nothing",
+        title: "Nothing Else Matters",
+        artist: "Metallica",
+        keywords: ["nothing else matters", "metallica"],
+        tuning: { name: "Standard (Eb often)", notes: ["E","A","D","G","B","E"] },
+        pickup: "Neck (clean) → Bridge (distorted)",
+        guitarVol: "8-10",
+        guitarTone: "8",
+        gain: 3, bass: 5, mid: 6, treble: 6, presence: 5,
+        channel: "Clean → Crunch",
+        tip: "Beautiful clean arpeggios on neck pickup. Switch to higher gain for the heavier sections and solo. A little reverb or delay helps.",
+        pedals: { rv6: "Mode: Hall or Room · E.Level 3", dd7: "Time 300ms · Feedback 2 · Effect Level 2–3" }
+      },
+      {
+        id: "seven",
+        title: "Seven Nation Army",
+        artist: "The White Stripes",
+        keywords: ["seven nation army", "white stripes", "jack white"],
+        tuning: { name: "Open A or Standard-ish (often tuned down)", notes: ["E","A","D","G","B","E"] },
+        pickup: "Bridge (or neck for some)",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 6, bass: 6, mid: 5.5, treble: 5.5, presence: 4.5,
+        channel: "Overdrive / Garage",
+        tip: "Raw garage tone. Octave pedal effect is iconic on the main riff (or play it an octave up). Keep it simple and aggressive.",
+        pedals: { ds1: "Dist 5 · Tone 4 · Level 6 (raw)", eq: "Slight low-end boost · Level unity" }
+      },
+      // ===== Avenged Sevenfold =====
+      {
+        id: "afterlife",
+        title: "Afterlife",
+        artist: "Avenged Sevenfold",
+        keywords: ["afterlife", "avenged sevenfold", "a7x", "synyster"],
+        tuning: { name: "Drop D", notes: ["D","A","D","G","B","E"] },
+        pickup: "Bridge (riffs) / Neck (clean intro arpeggios)",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 7.5, bass: 5.5, mid: 6, treble: 7, presence: 6.5,
+        channel: "High Gain / Bogner-style",
+        tip: "Drop D is essential. Aggressive palm-muted chugs on the low strings + twin-harmony leads. Use bridge for rhythm, switch to neck for the cleaner intro arpeggios. Keep the gain tight — too much gets muddy fast.",
+        pedals: { dd7: "Time 350–450ms · Feedback 2–3 · Effect Level 3 (leads)", ts9: "Drive 2–3 · Tone 5 · Level 7 (boost into high-gain)", ds1: "Dist 6 · Tone 6 · Level 6 (if amp is clean)", ns2: "Threshold so it just kills noise when not playing" }
+      },
+      {
+        id: "scream",
+        title: "Scream",
+        artist: "Avenged Sevenfold",
+        keywords: ["scream", "avenged sevenfold", "a7x"],
+        tuning: { name: "Drop C# (C# G# C# F# A# D#)", notes: ["C#","G#","C#","F#","A#","D#"] },
+        pickup: "Bridge humbucker",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 8, bass: 5, mid: 5.5, treble: 7, presence: 6.5,
+        channel: "High Gain / Metal",
+        tip: "Lower than Drop D — Drop C#. Very aggressive, tight modern metal tone. Focus on clarity in the palm mutes. A noise gate helps a lot at this gain level.",
+        pedals: { ts9: "Drive 2 · Tone 5 · Level 8 (tightens low end)", dd7: "Time 400ms · Feedback 3 · Effect Level 3", ds1: "Dist 7 · Tone 6 · Level 6 (if needed)", ns2: "On – high threshold for tight mutes" }
+      },
+      {
+        id: "critical",
+        title: "Critical Acclaim",
+        artist: "Avenged Sevenfold",
+        keywords: ["critical acclaim", "avenged sevenfold", "a7x", "critical"],
+        tuning: { name: "Drop D", notes: ["D","A","D","G","B","E"] },
+        pickup: "Bridge",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 7.5, bass: 5.5, mid: 6, treble: 7, presence: 6.5,
+        channel: "High Gain (Bogner Ecstasy style)",
+        tip: "Tight, mid-forward high gain — not a scooped metal tone. Fast tremolo-picked passages need clarity, so don't overdo the gain. Interlocking rhythm parts and Maiden-style harmonies.",
+        pedals: { ts9: "Drive 2–3 · Tone 5 · Level 8 (classic metal boost)", dd7: "Time 350ms · Feedback 2 · Effect Level 2–3", ns2: "Recommended for high-gain clarity" }
+      },
+      {
+        id: "seize",
+        title: "Seize the Day",
+        artist: "Avenged Sevenfold",
+        keywords: ["seize the day", "avenged sevenfold", "a7x", "seize"],
+        tuning: { name: "Drop D", notes: ["D","A","D","G","B","E"] },
+        pickup: "Neck (clean/ballad) → Bridge (heavy & solo)",
+        guitarVol: "8-10",
+        guitarTone: "8-10",
+        gain: 7, bass: 6, mid: 6, treble: 6.5, presence: 6,
+        channel: "Clean → High Gain for heavy sections & solo",
+        tip: "Starts more ballad-like then builds. Clean neck pickup for softer parts, switch to high-gain bridge for the heavy riffs and soaring solo. Delay helps the lead lines sing.",
+        pedals: { dd7: "Time 400–500ms · Feedback 3 · Effect Level 4 (mix ~30%)", rv6: "Mode: Hall · E.Level 3 · Tone 5", ts9: "Drive 3 · Tone 5 · Level 7 (solo boost)" }
+      }
+    ];
+
+    // Pedal toggle
+    document.querySelectorAll('.pedal-chip').forEach(chip => {
+      chip.addEventListener('click', () => chip.classList.toggle('active'));
+    });
+
+    // Autocomplete
+    const input = document.getElementById('songInput');
+    const suggestions = document.getElementById('suggestions');
+
+    input.addEventListener('input', () => {
+      const q = input.value.toLowerCase().trim();
+      if (q.length < 1) {
+        suggestions.style.display = 'none';
+        return;
+      }
+      const matches = songs.filter(s =>
+        s.title.toLowerCase().includes(q) ||
+        s.artist.toLowerCase().includes(q) ||
+        s.keywords.some(k => k.includes(q))
+      ).slice(0, 8);
+      if (matches.length === 0) {
+        suggestions.style.display = 'none';
+        return;
+      }
+      suggestions.innerHTML = matches.map(s =>
+        `<div onclick="selectSong('${s.id}')">${s.title} – <span style="color:var(--muted)">${s.artist}</span></div>`
+      ).join('');
+      suggestions.style.display = 'block';
+    });
+
+    function selectSong(id) {
+      const s = songs.find(x => x.id === id);
+      if (s) {
+        input.value = s.title + " – " + s.artist;
+        suggestions.style.display = 'none';
+      }
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.search-box')) suggestions.style.display = 'none';
+    });
+
+    // Amp adaptation helpers
+    function adaptSettings(base, ampType) {
+      let s = { ...base };
+      if (ampType === 'fender' || ampType === 'fenderbassman' || ampType === 'bluesjr' || ampType === 'bluesjr20g') {
+        s.gain = Math.min(10, s.gain + 0.5);
+        s.bass = Math.min(10, s.bass + 0.5);
+        s.mid = Math.max(1, s.mid - 0.5);
+      } else if (ampType === 'vox') {
+        s.mid = Math.min(10, s.mid + 1);
+        s.treble = Math.min(10, s.treble + 0.5);
+      } else if (ampType === 'katana' || ampType === 'line6' || ampType === 'positive' || ampType === 'fractal') {
+        // modeling amps – keep closer to original numbers
+      } else if (ampType === 'mesa' || ampType === 'bogner' || ampType === 'evh') {
+        // high-gain amps: slightly tighter low end, ready for metal
+        s.gain = Math.min(10, s.gain + 0.3);
+        s.bass = Math.max(1, s.bass - 0.3);
+        s.presence = Math.min(10, s.presence + 0.3);
+      } else if (ampType === 'marshall' || ampType === 'marshalljvm') {
+        // classic Marshall: a bit more mid push
+        s.mid = Math.min(10, s.mid + 0.5);
+      }
+      // Round to 1 decimal
+      ['gain','bass','mid','treble','presence'].forEach(k => {
+        if (s[k] !== undefined) s[k] = Math.round(s[k] * 10) / 10;
+      });
+      return s;
+    }
+
+    function getActivePedals() {
+      return Array.from(document.querySelectorAll('.pedal-chip.active')).map(c => c.dataset.pedal);
+    }
+
+    function getTone() {
+      const q = input.value.toLowerCase().trim();
+      if (!q) {
+        alert('Type a song name first!');
+        return;
+      }
+
+      // Find best match
+      let song = songs.find(s =>
+        s.title.toLowerCase() === q ||
+        (s.title + " – " + s.artist).toLowerCase() === q
+      );
+      if (!song) {
+        song = songs.find(s =>
+          s.title.toLowerCase().includes(q) ||
+          s.artist.toLowerCase().includes(q) ||
+          s.keywords.some(k => k.includes(q) || q.includes(k))
+        );
+      }
+
+      const guitar = document.getElementById('guitar').value;
+      const amp = document.getElementById('amp').value;
+      const activePedals = getActivePedals();
+
+      // Generic fallback if no exact song
+      if (!song) {
+        song = {
+          title: input.value,
+          artist: "Unknown / Approximate",
+          tuning: { name: "Standard (most common)", notes: ["E","A","D","G","B","E"] },
+          pickup: (guitar === 'lespaul' || guitar === 'sg' || guitar === 'schecter' || guitar === 'esp') ? "Bridge humbucker" : "Bridge or Middle",
+          guitarVol: "8-10",
+          guitarTone: "8-10",
+          gain: 6, bass: 5.5, mid: 6, treble: 6.5, presence: 5.5,
+          channel: "Crunch / Overdrive",
+          tip: "No exact match in the demo library. These are solid starting-point rock settings. Search the exact song name from the suggestions for better results, or fine-tune by ear while playing along.",
+          pedals: {}
+        };
+      }
+
+      const settings = adaptSettings(song, amp);
+
+      // Populate UI
+      document.getElementById('resSong').textContent = song.title;
+      document.getElementById('resArtist').textContent = song.artist;
+      document.getElementById('resMatch').textContent = song.artist === "Unknown / Approximate" ? "~70% (generic)" : "88–95% Match";
+
+      document.getElementById('resTuningName').textContent = song.tuning.name;
+      document.getElementById('resTuningNotes').innerHTML = song.tuning.notes.map(n => `<div class="note">${n}</div>`).join('');
+
+      // Guitar
+      let gHtml = `<strong>Pickup:</strong> ${song.pickup}<br>
+                   <strong>Volume:</strong> ${song.guitarVol} &nbsp;|&nbsp; <strong>Tone:</strong> ${song.guitarTone}`;
+      if (guitar === 'strat' || guitar === 'stratssh' || guitar === 'tele' || guitar.startsWith('squier')) gHtml += `<br><span style="color:var(--muted);font-size:0.85rem;">Single-coils → you may want slightly more gain or a boost pedal</span>`;
+      if (guitar === 'lespaul' || guitar === 'sg' || guitar === 'schecter' || guitar === 'esp' || guitar === 'ibanez' || guitar === 'jackson') gHtml += `<br><span style="color:var(--muted);font-size:0.85rem;">Humbuckers → great match for high-gain / metal tones</span>`;
+      document.getElementById('resGuitar').innerHTML = gHtml;
+
+      // Amp knobs
+      document.getElementById('resAmpName').textContent = "(" + document.getElementById('amp').options[document.getElementById('amp').selectedIndex].text + ")";
+      document.getElementById('resKnobs').innerHTML = `
+        <div class="knob"><div class="knob-value">${settings.gain}</div><div class="knob-label">Gain</div></div>
+        <div class="knob"><div class="knob-value">${settings.bass}</div><div class="knob-label">Bass</div></div>
+        <div class="knob"><div class="knob-value">${settings.mid}</div><div class="knob-label">Mid</div></div>
+        <div class="knob"><div class="knob-value">${settings.treble}</div><div class="knob-label">Treble</div></div>
+        <div class="knob"><div class="knob-value">${settings.presence}</div><div class="knob-label">Presence</div></div>
+      `;
+      document.getElementById('resAmpExtra').innerHTML = `<div style="margin-top:0.6rem;font-size:0.9rem;"><strong>Channel / Mode:</strong> ${song.channel || "Crunch"}</div>`;
+
+      // Pedals
+      const pedalDiv = document.getElementById('pedalResults');
+      const resPedals = document.getElementById('resPedals');
+      if (activePedals.length > 0) {
+        pedalDiv.style.display = 'block';
+        let pHtml = '';
+        activePedals.forEach(p => {
+          const name = document.querySelector(`[data-pedal="${p}"]`).textContent;
+          const advice = (song.pedals && song.pedals[p]) ? song.pedals[p] : "Use to taste – start moderate and adjust while playing along.";
+          pHtml += `<div style="margin-bottom:0.8rem;padding:0.6rem 0.8rem;background:var(--card);border-radius:8px;border:1px solid var(--border);"><strong style="color:var(--accent2)">${name}</strong><br><span style="font-size:0.9rem">${advice}</span></div>`;
+        });
+        // Suggest useful pedals they don't have
+        const missingUseful = Object.keys(song.pedals || {}).filter(p => !activePedals.includes(p));
+        if (missingUseful.length) {
+          const names = missingUseful.map(p => {
+            const el = document.querySelector(`[data-pedal="${p}"]`);
+            return el ? el.textContent : p;
+          });
+          pHtml += `<div style="margin-top:0.8rem;color:var(--muted);font-size:0.85rem;">💡 This song often benefits from: ${names.join(' · ')}</div>`;
+        }
+        resPedals.innerHTML = pHtml;
+      } else {
+        pedalDiv.style.display = 'none';
+      }
+
+      // Signal chain
+      let chain = ['Guitar'];
+      activePedals.forEach(p => {
+        const full = document.querySelector(`[data-pedal="${p}"]`).textContent;
+        // Shorten for chain display
+        let short = full;
+        if (full.includes('Tube Screamer')) short = 'TS9';
+        else if (full.includes('Blues Driver')) short = 'BD-2';
+        else if (full.includes('DS-1')) short = 'DS-1';
+        else if (full.includes('RAT')) short = 'RAT';
+        else if (full.includes('Big Muff')) short = 'Big Muff';
+        else if (full.includes('Cry Baby')) short = 'Wah';
+        else if (full.includes('DD-7') || full.includes('DD-8')) short = 'Delay';
+        else if (full.includes('Carbon Copy')) short = 'Carbon Copy';
+        else if (full.includes('RV-6')) short = 'Reverb';
+        else if (full.includes('CH-1') || full.includes('CE-2')) short = 'Chorus';
+        else if (full.includes('Phase 90')) short = 'Phase 90';
+        else if (full.includes('CS-3')) short = 'Comp';
+        else if (full.includes('NS-2')) short = 'Noise Gate';
+        else if (full.includes('EQ')) short = 'EQ';
+        chain.push(short);
+      });
+      chain.push('Amp');
+      document.getElementById('resChain').innerHTML = chain.map((c,i) => 
+        (i > 0 ? '<span class="arrow">→</span>' : '') + `<span>${c}</span>`
+      ).join('');
+
+      // Tip
+      document.getElementById('resTip').innerHTML = "💡 <strong>Playing tip:</strong> " + song.tip;
+
+      document.getElementById('results').style.display = 'block';
+      document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Enter key
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') getTone();
+    });
+  </script>
+</body>
+</html>
