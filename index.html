@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ToneMatcher – Guitar & Amp Settings for Any Song</title>
+  <link rel="icon" href="favicon.jpg" type="image/jpeg" />
+  <link rel="apple-touch-icon" href="favicon.jpg" />
   <style>
     :root {
       --bg: #0f1115;
@@ -39,6 +41,13 @@
       background: linear-gradient(90deg, var(--accent), var(--accent2));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+    }
+    .brand-logo {
+      display: block;
+      width: min(420px, 90%);
+      height: auto;
+      margin: 0 auto 0.6rem;
+      border-radius: 14px;
     }
     header p { color: var(--muted); margin-top: 0.4rem; font-size: 1.05rem; }
     .badge {
@@ -270,7 +279,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>ToneMatcher</h1>
+      <img class="brand-logo" src="logo.jpg" alt="ToneMatcher" />
       <p>Sound like the record — on the gear you already own</p>
       <div class="badge">Free web prototype · No account needed</div>
     </header>
@@ -746,6 +755,34 @@
         channel: "Clean → High Gain for heavy sections & solo",
         tip: "Starts more ballad-like then builds. Clean neck pickup for softer parts, switch to high-gain bridge for the heavy riffs and soaring solo. Delay helps the lead lines sing.",
         pedals: { dd7: "Time 400–500ms · Feedback 3 · Effect Level 4 (mix ~30%)", rv6: "Mode: Hall · E.Level 3 · Tone 5", ts9: "Drive 3 · Tone 5 · Level 7 (solo boost)" }
+      },
+      {
+        id: "shepherd",
+        title: "Shepherd of Fire",
+        artist: "Avenged Sevenfold",
+        keywords: ["shepherd of fire", "shepherd", "avenged sevenfold", "a7x"],
+        tuning: { name: "Drop D", notes: ["D","A","D","G","B","E"] },
+        pickup: "Bridge humbucker",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 8, bass: 5.5, mid: 6, treble: 6.5, presence: 6.5,
+        channel: "High Gain / Metal",
+        tip: "Drop D. Heavy, marching riffs with tight palm mutes. Keep the low end controlled so the chugs stay clear. Noise gate is very useful. Solo benefits from a bit of delay.",
+        pedals: { ts9: "Drive 2–3 · Tone 5 · Level 8 (tightens the low end)", ns2: "On – set threshold so stops are clean", dd7: "Time 350–450ms · Feedback 2–3 · Effect Level 3 (for the solo)" }
+      },
+      {
+        id: "hail",
+        title: "Hail to the King",
+        artist: "Avenged Sevenfold",
+        keywords: ["hail to the king", "hail", "avenged sevenfold", "a7x"],
+        tuning: { name: "Drop D (some play in Drop C#)", notes: ["D","A","D","G","B","E"] },
+        pickup: "Bridge humbucker",
+        guitarVol: "10",
+        guitarTone: "10",
+        gain: 7.5, bass: 5.5, mid: 6, treble: 7, presence: 6.5,
+        channel: "High Gain / Classic metal",
+        tip: "Big, open grooves — don’t over-gain. Let the riffs breathe. Mid-forward tone (not scooped). Bridge pickup, strong pick attack on the power chords and chugs.",
+        pedals: { ts9: "Drive 2–3 · Tone 5 · Level 7–8 (classic boost)", ns2: "Recommended for clean stops", dd7: "Subtle on leads if desired" }
       }
     ];
 
